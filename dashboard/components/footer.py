@@ -47,7 +47,7 @@ def render_footer() -> None:
                         font-family:'Inter',sans-serif; font-size:0.64rem;
                         color:#5C6359; text-align:center; letter-spacing:0.02em;">
                 © {year} AI Pulse · Data Engineering Internship Project ·
-                github.com/irfan-dot-shaik/AI-Pulse-GenAI-Industry-Trends-Warehouse
+                github.com/Shaikirfann25/AI-Pulse-GenAI-Industry-Trends-Warehouse
             </div>
         </div>
         """,

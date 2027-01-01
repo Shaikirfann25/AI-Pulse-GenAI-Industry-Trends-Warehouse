@@ -1,58 +1,57 @@
 # Deployment & Local Setup Guide
 
-This guide provides step-by-step instructions for a mentor, colleague, or developer to spin up the AI Pulse Data Engineering pipeline on their local machine from scratch.
+This guide covers both the **live cloud deployment** (Neon PostgreSQL + GitHub Actions + Streamlit Community Cloud) and **local setup** (Docker Compose or manual Python).
 
-## Prerequisites
-1. **Python 3.12+**
-2. **PostgreSQL 16** (or higher)
-3. **Git**
+**Live Dashboard:** [ai-pulse-genai-industry-trends-warehouse.streamlit.app](https://ai-pulse-genai-industry-trends-warehouse.streamlit.app/)  
+**Repository:** [github.com/Shaikirfann25/AI-Pulse-GenAI-Industry-Trends-Warehouse](https://github.com/Shaikirfann25/AI-Pulse-GenAI-Industry-Trends-Warehouse)
 
 ---
 
-## 1. PostgreSQL Setup
+## Cloud Deployment: Neon PostgreSQL + GitHub Actions + Streamlit Community Cloud
 
-The pipeline requires a running PostgreSQL instance to store the data warehouse tables.
+This repository includes [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml) to run `main.py` every 6 hours (UTC) plus manual dispatch, and [`.streamlit/config.toml`](../.streamlit/config.toml) pre-configured for headless cloud hosting.
 
-1. Download and install PostgreSQL from [postgresql.org](https://www.postgresql.org/download/).
-2. During installation, set a password for the default `postgres` user.
-3. Open `psql` (the command-line tool) or pgAdmin.
-4. Create the project database:
-   ```sql
-   CREATE DATABASE ai_pulse_db;
+### 1. Provision Neon PostgreSQL
+1. Create a free PostgreSQL project on [Neon](https://neon.tech).
+2. Click **Connect** and copy the **pooled** connection string (recommended for serverless/cloud apps):
+   ```text
+   postgresql://<USER>:<PASSWORD>@<HOST>/<DB>?sslmode=require
    ```
-
----
-
-## Cloud Deployment: Streamlit Community Cloud + Neon/Supabase + GitHub Actions (Free)
-
-This repository includes `.github/workflows/pipeline.yml` to run `main.py` every 6 hours and `.streamlit/config.toml` configured for headless cloud hosting.
-
-### 1. Provision PostgreSQL (Neon or Supabase)
-1. Create a free PostgreSQL database on [Neon](https://neon.tech) or [Supabase](https://supabase.com).
-2. Copy the connection string (with `?sslmode=require` if provided). Both `postgres://` and `postgresql://` URLs are accepted automatically.
+3. Both `postgres://` and `postgresql://` schemes are supported automatically (`config/settings.py` normalizes `postgres://` for SQLAlchemy 2.0), and `pool_pre_ping=True` recovers cleanly when Neon scales to zero.
+4. Tables (`raw_ai_news` and `stg_ai_news`) are created automatically and idempotently on the first run of `python main.py`.
 
 ### 2. Configure GitHub Actions Secrets
-In your GitHub repo go to **Settings → Secrets and variables → Actions** and add:
-- `DATABASE_URL` — your hosted PostgreSQL URL
-- `GNEWS_API_KEY` — your GNews API key
-- `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` — *(optional)*
+In your GitHub repository go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-Then open the **Actions** tab → **AI Pulse Data Pipeline** → **Run workflow** once to create tables and load initial data.
+| Secret | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | Neon PostgreSQL connection string (with `?sslmode=require`) |
+| `GNEWS_API_KEY` | Yes | API key from [gnews.io](https://gnews.io) |
+| `REDDIT_CLIENT_ID` | No | Optional Reddit app client ID (skipped automatically if unset) |
+| `REDDIT_CLIENT_SECRET` | No | Optional Reddit app client secret (skipped automatically if unset) |
 
-### 3. Deploy the Dashboard on Streamlit Community Cloud
+Then open **Actions → AI Pulse Data Pipeline → Run workflow** (`main`) to execute the pipeline manually and populate Neon.
+
+### 3. Deploy on Streamlit Community Cloud
 1. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-2. Click **Create app** and select:
-   - **Repository:** `irfan-dot-shaik/AI-Pulse-GenAI-Industry-Trends-Warehouse`
-   - **Branch:** `main` (or your pushed branch)
+2. Click **Create app** and configure:
+   - **Repository:** `Shaikirfann25/AI-Pulse-GenAI-Industry-Trends-Warehouse`
+   - **Branch:** `main`
    - **Main file path:** `dashboard/app.py`
 3. Under **Advanced settings**:
    - **Python version:** `3.12` (matches `requirements.txt`)
-   - **Secrets (TOML):**
+   - **Secrets (TOML) — keep keys at the top level** (not inside a `[section]` table so Streamlit injects them into `os.environ`):
      ```toml
-     DATABASE_URL = "postgresql://USER:PASSWORD@HOST/DB?sslmode=require"
-     GNEWS_API_KEY = "your_gnews_api_key"
+     DATABASE_URL = "postgresql://<USER>:<PASSWORD>@<HOST>/<DB>?sslmode=require"
+     GNEWS_API_KEY = "<YOUR_GNEWS_API_KEY>"
      ```
 4. Click **Deploy**.
+
+### 4. Secret Handling Best Practices
+- **Never commit** `.env`, `.neon`, or `.streamlit/secrets.toml` (all are in `.gitignore`).
+- Store production credentials only in **GitHub Actions Secrets** and **Streamlit Community Cloud Secrets**.
+- Rotate your Neon password or `GNEWS_API_KEY` immediately if a value is ever pasted into logs, screenshots, or commits.
+- When using `neon init` locally, note that it mints a Neon MCP API key; revoke unused keys with `neon api-keys revoke <KEY_ID>`.
 
 ---
 
@@ -87,7 +86,7 @@ The pipeline requires a running PostgreSQL instance to store the data warehouse 
    CREATE DATABASE ai_pulse_db;
    ```
    ```bash
-   git clone https://github.com/irfan-dot-shaik/AI-Pulse-GenAI-Industry-Trends-Warehouse.git
+   git clone https://github.com/Shaikirfann25/AI-Pulse-GenAI-Industry-Trends-Warehouse.git
    cd AI-Pulse-GenAI-Industry-Trends-Warehouse
    ```
 
@@ -156,6 +155,9 @@ Streamlit will start a local server and automatically open the dashboard in your
 
 ## Troubleshooting
 
-- **"Connection Refused" / SQLAlchemy Errors:** Verify that PostgreSQL is running as a background service and that your `DATABASE_URL` password in `.env` is correct.
-- **"Module Not Found" Errors:** Ensure your virtual environment is activated (`(venv)` should appear in your terminal prompt) and that you ran `pip install -r requirements.txt`.
-- **Streamlit charts look broken or throw TypeErrors:** Make sure you are on the `week3-multisource` branch where all Plotly deprecation fixes and kwargs deduplications have been resolved.
+- **"Database Offline" on Streamlit Community Cloud:** Confirm `DATABASE_URL` is a **top-level** key in Streamlit Secrets (not nested under `[postgres]`), includes `?sslmode=require`, and matches your active Neon branch.
+- **Neon `channel_binding` error in GitHub Actions or older `libpq`:** If `psycopg2` reports an error on `channel_binding=require`, remove `&channel_binding=require` from the secret while keeping `?sslmode=require`.
+- **"Connection Refused" / SQLAlchemy Errors (local):** Verify PostgreSQL is running and `DATABASE_URL` in `.env` has the right host, port, database name, and password.
+- **`ModuleNotFoundError: No module named 'utils.logger'`:** Make sure you are on the latest `main` branch where `dashboard/app.py`, `dashboard/utils/db_helper.py`, and all pages place `_PROJECT_ROOT` at `sys.path[0]`.
+- **GitHub Actions pipeline fails on missing key:** Check that both `DATABASE_URL` and `GNEWS_API_KEY` are configured under **Settings → Secrets and variables → Actions** (`REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are optional).
+- **Reddit shows 0 articles:** Expected unless both `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are configured and `praw` is installed.
