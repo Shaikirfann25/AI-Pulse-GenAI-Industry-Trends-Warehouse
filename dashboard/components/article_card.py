@@ -26,6 +26,16 @@ def _safe_url(raw_url: str) -> str:
         return html_lib.escape(url, quote=True)
     return "#"
 
+
+def _safe_text(value: object) -> str:
+    """Collapse whitespace/newlines and escape HTML to keep card markup intact."""
+    return html_lib.escape(" ".join(str(value or "").split()))
+
+
+def _compact_html(markup: str) -> str:
+    """Strip blank lines and leading indentation so Markdown never treats HTML as code."""
+    return "\n".join(line.lstrip() for line in markup.splitlines() if line.strip())
+
 # Badge class → CSS class mapping (defined in styles.py)
 _BADGE = {
     "Hot Trend":   "badge-hot",
@@ -74,17 +84,17 @@ def render_article_card(row: pd.Series, show_score: bool = True) -> None:
         row:        pandas Series with stg_ai_news columns.
         show_score: Show the score badge if True.
     """
-    title       = html_lib.escape(str(row.get("title", "Untitled")))
-    source      = html_lib.escape(str(row.get("source", "Unknown Source")))
-    description = html_lib.escape(truncate_text(str(row.get("description", "")), max_chars=200))
+    title       = _safe_text(row.get("title", "Untitled"))
+    source      = _safe_text(row.get("source", "Unknown Source"))
+    description = _safe_text(truncate_text(str(row.get("description", "")), max_chars=200))
     url         = _safe_url(str(row.get("url", "#")))
     published   = row.get("published_at")
     score       = int(row.get("intelligence_score", 0))
     category    = str(row.get("score_category", "Normal"))
     keywords    = str(row.get("keywords_found", ""))
 
-    rel_time  = html_lib.escape(format_relative_time(published))
-    abs_time  = html_lib.escape(format_datetime_display(published))
+    rel_time  = _safe_text(format_relative_time(published))
+    abs_time  = _safe_text(format_datetime_display(published))
     badge     = _badge_html(score, category) if show_score else ""
     kw_html   = _keywords_html(keywords)
 
@@ -117,7 +127,7 @@ def render_article_card(row: pd.Series, show_score: bool = True) -> None:
         </div>
     </div>
     """
-    st.markdown(html, unsafe_allow_html=True)
+    st.markdown(_compact_html(html), unsafe_allow_html=True)
 
 
 def render_compact_article_row(row: pd.Series, rank: int = 0) -> None:
@@ -130,12 +140,12 @@ def render_compact_article_row(row: pd.Series, rank: int = 0) -> None:
         row:  pandas Series with article data.
         rank: 1-based rank number. 0 = no rank shown.
     """
-    title    = html_lib.escape(str(row.get("title", "Untitled")))
-    source   = html_lib.escape(str(row.get("source", "Unknown Source")))
+    title    = _safe_text(row.get("title", "Untitled"))
+    source   = _safe_text(row.get("source", "Unknown Source"))
     url      = _safe_url(str(row.get("url", "#")))
     score    = int(row.get("intelligence_score", 0))
     category = str(row.get("score_category", "Normal"))
-    relative = html_lib.escape(format_relative_time(row.get("published_at")))
+    relative = _safe_text(format_relative_time(row.get("published_at")))
 
     badge_cls = _BADGE.get(category, "badge-normal")
 
@@ -167,4 +177,4 @@ def render_compact_article_row(row: pd.Series, rank: int = 0) -> None:
         </div>
     </div>
     """
-    st.markdown(html, unsafe_allow_html=True)
+    st.markdown(_compact_html(html), unsafe_allow_html=True)
