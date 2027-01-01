@@ -20,7 +20,9 @@ import sys
 import os
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _PROJECT_ROOT not in sys.path:
+if not sys.path or sys.path[0] != _PROJECT_ROOT:
+    while _PROJECT_ROOT in sys.path:
+        sys.path.remove(_PROJECT_ROOT)
     sys.path.insert(0, _PROJECT_ROOT)
 
 import streamlit as st
@@ -52,17 +54,14 @@ from dashboard.components.charts import (
 )
 from dashboard.components.article_card import render_compact_article_row
 from dashboard.components.footer import render_footer
-from analytics.queries import (
-    get_top_scored_articles,
-    get_articles_per_day,
-    get_latest_articles,
-)
+from analytics.queries import get_latest_articles
 from dashboard.utils.cached_queries import (
+    cached_articles_per_day,
     cached_category_distribution,
     cached_sources,
+    cached_top_scored_articles,
 )
 from dashboard.utils.error_boundary import error_boundary
-from dashboard.utils.formatters import format_relative_time
 
 # ── Inject Design System ──────────────────────────────────────────────────────
 inject_styles()
@@ -129,7 +128,7 @@ with col_articles:
         unsafe_allow_html=True,
     )
     with error_boundary("Failed to load top articles."):
-        top_df = get_top_scored_articles(engine, limit=7)
+        top_df = cached_top_scored_articles(engine, limit=7)
     if top_df.empty:
         st.markdown(
             '<div class="empty-state"><span class="empty-state-icon">◇</span>'
@@ -176,7 +175,7 @@ col_trend, col_sources = st.columns(2, gap="large")
 
 with col_trend:
     with error_boundary():
-        trend_df = get_articles_per_day(engine, days=30)
+        trend_df = cached_articles_per_day(engine, days=30)
     st.plotly_chart(
         make_articles_per_day_line(trend_df),
         width="stretch",
@@ -206,36 +205,7 @@ if latest_df.empty:
     )
 else:
     for _, row in latest_df.iterrows():
-        title    = str(row.get("title", "Untitled"))
-        source   = str(row.get("source", "Unknown"))
-        url      = str(row.get("url", "#"))
-        score    = int(row.get("intelligence_score", 0))
-        category = str(row.get("score_category", "Normal"))
-        relative = format_relative_time(row.get("published_at"))
-        badge_cls = {
-            "Hot Trend": "badge-hot", "High Impact": "badge-high",
-            "Trending": "badge-trend", "Normal": "badge-normal",
-        }.get(category, "badge-normal")
-
-        st.markdown(
-            f"""
-            <div class="article-card" style="padding:0.85rem 1.4rem;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
-                    <a href="{url}" target="_blank" rel="noopener"
-                       style="font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:600;
-                              color:#F7F5F2;text-decoration:none;flex:1;min-width:0;
-                              overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                        {title}
-                    </a>
-                    <span class="badge {badge_cls}" style="flex-shrink:0;">{score}</span>
-                </div>
-                <div style="font-size:0.74rem;color:#6B7566;margin-top:0.3rem;">
-                    {source} · {relative}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        render_compact_article_row(row, rank=0)
 
 # ── Section 5: Pipeline Guide ─────────────────────────────────────────────────
 render_section_header("How It Works")

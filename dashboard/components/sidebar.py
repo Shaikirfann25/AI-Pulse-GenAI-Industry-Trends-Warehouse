@@ -11,7 +11,7 @@
 import streamlit as st
 from sqlalchemy.engine import Engine
 
-from analytics.queries import get_pipeline_health
+from dashboard.utils.cached_queries import cached_pipeline_health
 from dashboard.utils.db_helper import is_db_connected
 from dashboard.utils.formatters import format_number
 
@@ -67,38 +67,17 @@ def render_sidebar(engine: Engine, current_page: str = "Home") -> None:
         )
 
         nav_items = [
-            ("Home",        "Overview"),
-            ("Explorer",    "News Explorer"),
-            ("Analytics",   "Analytics"),
-            ("Top AI News", "Top AI News"),
-            ("Source Analytics", "Source Analytics"),
-            ("Insights",    "Insights"),
-            ("About",       "About"),
+            ("Home",             "Overview",         "app.py"),
+            ("Explorer",         "News Explorer",    "pages/01_News_Explorer.py"),
+            ("Analytics",        "Analytics",        "pages/02_Analytics.py"),
+            ("Top AI News",      "Top AI News",      "pages/03_Top_AI_News.py"),
+            ("Source Analytics", "Source Analytics", "pages/04_Source_Analytics.py"),
+            ("Insights",         "Insights",         "pages/05_Insights.py"),
+            ("About",            "About",            "pages/06_About.py"),
         ]
 
-        for page_key, page_label in nav_items:
-            is_active = page_key == current_page
-            bg        = "rgba(200,169,106,0.07)" if is_active else "transparent"
-            text_color = "#C8A96A" if is_active else "#A9B1A6"
-            border_l  = "2px solid #C8A96A" if is_active else "2px solid transparent"
-            weight    = "600" if is_active else "400"
-
-            st.markdown(
-                f"""
-                <div style="display:flex; align-items:center;
-                            padding: 0.6rem 1rem; margin: 0.15rem 0;
-                            border-left: {border_l};
-                            background: {bg};
-                            transition: all 300ms ease; cursor:pointer;">
-                    <span style="font-family:'Inter',sans-serif;
-                                 font-size:0.86rem; font-weight:{weight};
-                                 color:{text_color}; letter-spacing:0.02em;">
-                        {page_label}
-                    </span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        for page_key, page_label, page_path in nav_items:
+            st.page_link(page_path, label=page_label, use_container_width=True)
 
         # ── Database Status & Health ─────────────────────────────────
         db_ok = is_db_connected(engine)
@@ -125,7 +104,7 @@ def render_sidebar(engine: Engine, current_page: str = "Home") -> None:
         )
 
         if db_ok and engine is not None:
-            health = get_pipeline_health(engine)
+            health = cached_pipeline_health(engine)
             st.markdown(
                 f"""
                 <div style="margin-bottom: 2rem;">

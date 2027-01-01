@@ -8,6 +8,7 @@
 #
 # =============================================================================
 
+import html as html_lib
 import streamlit as st
 import pandas as pd
 from dashboard.utils.formatters import (
@@ -16,6 +17,14 @@ from dashboard.utils.formatters import (
     format_keywords,
     truncate_text,
 )
+
+
+def _safe_url(raw_url: str) -> str:
+    """Allow only http/https links; escape for HTML attribute context."""
+    url = str(raw_url or "").strip()
+    if url.startswith(("http://", "https://")):
+        return html_lib.escape(url, quote=True)
+    return "#"
 
 # Badge class → CSS class mapping (defined in styles.py)
 _BADGE = {
@@ -37,7 +46,7 @@ _SCORE_LABEL = {
 def _badge_html(score: int, category: str) -> str:
     """Score badge: category label + numeric score."""
     cls = _BADGE.get(category, "badge-normal")
-    return f'<span class="badge {cls}">{category} · {score}</span>'
+    return f'<span class="badge {cls}">{html_lib.escape(category)} · {score}</span>'
 
 
 def _keywords_html(kw_str: str, max_tags: int = 5) -> str:
@@ -45,7 +54,7 @@ def _keywords_html(kw_str: str, max_tags: int = 5) -> str:
     kws = format_keywords(kw_str)
     if not kws:
         return ""
-    tags = "".join(f'<span class="kw-tag">{k}</span>' for k in kws[:max_tags])
+    tags = "".join(f'<span class="kw-tag">{html_lib.escape(k)}</span>' for k in kws[:max_tags])
     return f'<div style="margin-top:0.55rem; line-height:2;">{tags}</div>'
 
 
@@ -65,17 +74,17 @@ def render_article_card(row: pd.Series, show_score: bool = True) -> None:
         row:        pandas Series with stg_ai_news columns.
         show_score: Show the score badge if True.
     """
-    title       = str(row.get("title", "Untitled"))
-    source      = str(row.get("source", "Unknown Source"))
-    description = truncate_text(str(row.get("description", "")), max_chars=200)
-    url         = str(row.get("url", "#"))
+    title       = html_lib.escape(str(row.get("title", "Untitled")))
+    source      = html_lib.escape(str(row.get("source", "Unknown Source")))
+    description = html_lib.escape(truncate_text(str(row.get("description", "")), max_chars=200))
+    url         = _safe_url(str(row.get("url", "#")))
     published   = row.get("published_at")
     score       = int(row.get("intelligence_score", 0))
     category    = str(row.get("score_category", "Normal"))
     keywords    = str(row.get("keywords_found", ""))
 
-    rel_time  = format_relative_time(published)
-    abs_time  = format_datetime_display(published)
+    rel_time  = html_lib.escape(format_relative_time(published))
+    abs_time  = html_lib.escape(format_datetime_display(published))
     badge     = _badge_html(score, category) if show_score else ""
     kw_html   = _keywords_html(keywords)
 
@@ -121,12 +130,12 @@ def render_compact_article_row(row: pd.Series, rank: int = 0) -> None:
         row:  pandas Series with article data.
         rank: 1-based rank number. 0 = no rank shown.
     """
-    title    = str(row.get("title", "Untitled"))
-    source   = str(row.get("source", "Unknown Source"))
-    url      = str(row.get("url", "#"))
+    title    = html_lib.escape(str(row.get("title", "Untitled")))
+    source   = html_lib.escape(str(row.get("source", "Unknown Source")))
+    url      = _safe_url(str(row.get("url", "#")))
     score    = int(row.get("intelligence_score", 0))
     category = str(row.get("score_category", "Normal"))
-    relative = format_relative_time(row.get("published_at"))
+    relative = html_lib.escape(format_relative_time(row.get("published_at")))
 
     badge_cls = _BADGE.get(category, "badge-normal")
 

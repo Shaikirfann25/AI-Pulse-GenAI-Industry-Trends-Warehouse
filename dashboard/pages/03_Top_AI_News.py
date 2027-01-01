@@ -15,7 +15,9 @@
 
 import sys, os
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if _PROJECT_ROOT not in sys.path:
+if not sys.path or sys.path[0] != _PROJECT_ROOT:
+    while _PROJECT_ROOT in sys.path:
+        sys.path.remove(_PROJECT_ROOT)
     sys.path.insert(0, _PROJECT_ROOT)
 
 import streamlit as st
@@ -290,7 +292,7 @@ insights = [
     {
         "label":   "Most Discussed Company",
         "value":   top_company,
-        "context": f"Appears most in keyword matches across all articles",
+        "context": "Appears most in keyword matches across all articles",
         "color":   "#C8A96A",
     },
     {

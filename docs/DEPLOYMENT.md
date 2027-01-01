@@ -23,7 +23,40 @@ The pipeline requires a running PostgreSQL instance to store the data warehouse 
 
 ---
 
-## 🚀 Recommended: Deployment via Docker Compose
+## Cloud Deployment: Streamlit Community Cloud + Neon/Supabase + GitHub Actions (Free)
+
+This repository includes `.github/workflows/pipeline.yml` to run `main.py` every 6 hours and `.streamlit/config.toml` configured for headless cloud hosting.
+
+### 1. Provision PostgreSQL (Neon or Supabase)
+1. Create a free PostgreSQL database on [Neon](https://neon.tech) or [Supabase](https://supabase.com).
+2. Copy the connection string (with `?sslmode=require` if provided). Both `postgres://` and `postgresql://` URLs are accepted automatically.
+
+### 2. Configure GitHub Actions Secrets
+In your GitHub repo go to **Settings → Secrets and variables → Actions** and add:
+- `DATABASE_URL` — your hosted PostgreSQL URL
+- `GNEWS_API_KEY` — your GNews API key
+- `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` — *(optional)*
+
+Then open the **Actions** tab → **AI Pulse Data Pipeline** → **Run workflow** once to create tables and load initial data.
+
+### 3. Deploy the Dashboard on Streamlit Community Cloud
+1. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
+2. Click **Create app** and select:
+   - **Repository:** `irfan-dot-shaik/AI-Pulse-GenAI-Industry-Trends-Warehouse`
+   - **Branch:** `main` (or your pushed branch)
+   - **Main file path:** `dashboard/app.py`
+3. Under **Advanced settings**:
+   - **Python version:** `3.12` (matches `requirements.txt`)
+   - **Secrets (TOML):**
+     ```toml
+     DATABASE_URL = "postgresql://USER:PASSWORD@HOST/DB?sslmode=require"
+     GNEWS_API_KEY = "your_gnews_api_key"
+     ```
+4. Click **Deploy**.
+
+---
+
+## 🚀 Recommended Local: Deployment via Docker Compose
 
 The easiest and most robust way to deploy the AI Pulse pipeline is using Docker. This avoids local environment issues and automates PostgreSQL setup.
 

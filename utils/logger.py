@@ -32,6 +32,7 @@
 # =============================================================================
 
 import logging                   # Built-in Python logging module
+from logging.handlers import RotatingFileHandler
 import sys                       # Built-in: access to stdout (console output)
 
 # Import our centralized config so log level and file path come from settings
@@ -129,9 +130,10 @@ def get_logger(name: str) -> logging.Logger:
     # exist_ok=True means: don't raise an error if the folder already exists.
     LOG_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    # "a" mode = append. New runs add to the same file.
-    # Use "w" mode if you want a fresh log file every run.
-    file_handler = logging.FileHandler(LOG_FILE_PATH, mode="a", encoding="utf-8")
+    # Rotate at 2 MB, keeping 3 backups so logs don't grow unbounded.
+    file_handler = RotatingFileHandler(
+        LOG_FILE_PATH, maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+    )
     file_handler.setLevel(log_level)
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)

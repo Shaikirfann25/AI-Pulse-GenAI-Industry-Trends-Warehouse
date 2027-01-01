@@ -28,6 +28,7 @@ ENV/
 # The .env file contains your API keys and database passwords.
 # NEVER commit this file. Anyone who sees it can use your API key.
 .env
+.streamlit/secrets.toml
 
 
 # --- IDE and editor files ---
@@ -64,17 +65,3 @@ htmlcov/
 dist/
 build/
 *.egg-info/
-
-# Logs
-logs/
-*.log
-
-# Python cache
-__pycache__/
-.pytest_cache/
-
-# Virtual environment
-venv/
-
-# Secrets
-.env

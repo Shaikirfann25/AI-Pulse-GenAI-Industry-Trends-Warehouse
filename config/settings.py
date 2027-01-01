@@ -99,10 +99,14 @@ GNEWS_CATEGORY: str = "AI"
 # =============================================================================
 
 # Full database connection URL — read from .env file
-DATABASE_URL: str = os.getenv(
+_raw_database_url: str = os.getenv(
     "DATABASE_URL",
     "postgresql://postgres:postgres@localhost:5432/ai_pulse_db"
-)
+).strip()
+# SQLAlchemy 2.0 requires 'postgresql://' (some hosts like Neon/Render supply 'postgres://')
+if _raw_database_url.startswith("postgres://"):
+    _raw_database_url = "postgresql://" + _raw_database_url[len("postgres://"):]
+DATABASE_URL: str = _raw_database_url
 
 # Name of the raw data table in PostgreSQL
 # "raw_" prefix is a Data Engineering convention:

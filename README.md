@@ -64,9 +64,9 @@ graph TD;
 
 ## 📸 Screenshots
 
-- ![Dashboard Overview](docs/screenshots/overview.png)
-- ![Source Analytics](docs/screenshots/source_analytics.png)
-- ![News Explorer](docs/screenshots/news_explorer.png)
+- ![Dashboard Overview](docs/images/overview.png)
+- ![Source Analytics](docs/images/source_analytics.png)
+- ![News Explorer](docs/images/news_explorer.png)
 
 ---
 
