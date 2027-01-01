@@ -20,6 +20,9 @@ requests==2.31.0
 # --- Data Manipulation ---
 # Used to transform raw JSON API responses into structured DataFrames
 pandas==2.1.4
+# pandas==2.1.4 requires numpy<2 on Python 3.12; pyarrow>=26 dropped NumPy 1.x support
+numpy==1.26.4
+pyarrow==25.0.1
 
 # --- Database ORM ---
 # SQLAlchemy: Lets us define database tables as Python classes
