@@ -128,7 +128,7 @@ def initialize_database(engine: Engine) -> None:
         # and creates their corresponding tables in the database.
         # checkfirst=True → skip tables that already exist
         Base.metadata.create_all(engine, checkfirst=True)
-        logger.info(f"Table '{RAW_TABLE_NAME}' is ready.")
+        logger.info(f"Tables '{RAW_TABLE_NAME}' and '{STG_TABLE_NAME}' are ready.")
 
     except Exception as e:
         logger.critical(f"Failed to initialize database: {str(e)}")

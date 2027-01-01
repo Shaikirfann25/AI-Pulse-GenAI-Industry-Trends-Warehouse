@@ -172,7 +172,7 @@ def run_pipeline() -> None:
 
     try:
         initialize_database(engine)
-        logger.info("[OK] Table 'raw_ai_news' is ready")
+        logger.info("[OK] Tables 'raw_ai_news' and 'stg_ai_news' are ready")
     except Exception as e:
         logger.critical(f"Schema initialization failed: {str(e)}")
         sys.exit(1)

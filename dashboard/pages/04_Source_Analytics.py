@@ -24,6 +24,7 @@ if not sys.path or sys.path[0] != _PROJECT_ROOT:
         sys.path.remove(_PROJECT_ROOT)
     sys.path.insert(0, _PROJECT_ROOT)
 
+import html as html_lib
 import streamlit as st
 
 st.set_page_config(
@@ -101,7 +102,7 @@ engine = get_engine()
 render_sidebar(engine, current_page="Source Analytics")
 render_page_header(
     title="Source Analytics",
-    subtitle="Multi-source intelligence — GNews · Hacker News · Reddit",
+    subtitle="Multi-source intelligence — GNews · Hacker News (Reddit optional)",
 )
 
 # =============================================================================
@@ -143,10 +144,10 @@ if source_df is None or source_df.empty:
 render_section_header("Executive Summary")
 
 n_sources = len(source_df)
-top_source = source_df.iloc[0]["source"] if not source_df.empty else "—"
+top_source = html_lib.escape(str(source_df.iloc[0]["source"])) if not source_df.empty else "—"
 top_source_count = int(source_df.iloc[0]["article_count"]) if not source_df.empty else 0
 best_avg_row = source_df.loc[source_df["avg_score"].idxmax()] if not source_df.empty else None
-best_avg_source = best_avg_row["source"] if best_avg_row is not None else "—"
+best_avg_source = html_lib.escape(str(best_avg_row["source"])) if best_avg_row is not None else "—"
 best_avg_score = float(best_avg_row["avg_score"]) if best_avg_row is not None else 0.0
 
 col1, col2, col3, col4 = st.columns(4)

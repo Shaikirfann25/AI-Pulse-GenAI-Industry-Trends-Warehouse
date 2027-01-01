@@ -20,6 +20,7 @@ if not sys.path or sys.path[0] != _PROJECT_ROOT:
         sys.path.remove(_PROJECT_ROOT)
     sys.path.insert(0, _PROJECT_ROOT)
 
+import html as html_lib
 import streamlit as st
 
 st.set_page_config(
@@ -95,17 +96,18 @@ hot_count    = cat_map.get("Hot Trend",   0)
 high_count   = cat_map.get("High Impact", 0)
 trend_count  = cat_map.get("Trending",    0)
 
-k1, k2, k3, k4, k5 = st.columns(5, gap="medium")
+k1, k2, k3, k4, k5 = st.columns([1.2, 1.2, 1, 1, 1], gap="medium")
 with k1:
-    st.metric("Peak Score",       f"{peak_score} / 100", delta="Highest article")
+    st.metric("Peak Score", f"{peak_score}/100", delta="Highest article", delta_color="off")
 with k2:
-    st.metric("Avg. Intelligence", format_score(avg_score), delta="All articles")
+    avg_compact = format_score(avg_score).replace(" / ", "/")
+    st.metric("Avg. Score", avg_compact, delta="All articles", delta_color="off")
 with k3:
-    st.metric("Hot Trend",        format_number(hot_count),   delta="Score 90–100")
+    st.metric("Hot Trend", format_number(hot_count), delta="Score 90–100", delta_color="off")
 with k4:
-    st.metric("High Impact",      format_number(high_count),  delta="Score 75–89")
+    st.metric("High Impact", format_number(high_count), delta="Score 75–89", delta_color="off")
 with k5:
-    st.metric("Trending",         format_number(trend_count), delta="Score 50–74")
+    st.metric("Trending", format_number(trend_count), delta="Score 50–74", delta_color="off")
 
 # =============================================================================
 # SECTION 5 — Quick Filters  (placed before Section 2 for UX flow)
@@ -122,7 +124,7 @@ if st.session_state.get("_top_reset", False):
 
 # Render filter labels manually above the widget row so that every widget
 # (including the button) has label_visibility='collapsed' and shares the same height.
-lql1, lql2, lql3, lql4, lql5 = st.columns([4, 3, 3, 3, 3], gap="medium")
+lql1, lql2, lql3, lql4, lql5 = st.columns([3.5, 3.2, 2.8, 3.3, 2.2], gap="medium")
 with lql1:
     st.markdown("<span class='filter-label'>Search</span>", unsafe_allow_html=True)
 with lql2:
@@ -136,7 +138,7 @@ with lql5:
 
 
 
-qf1, qf2, qf3, qf4, qf5 = st.columns([4, 3, 3, 3, 3], gap="medium")
+qf1, qf2, qf3, qf4, qf5 = st.columns([3.5, 3.2, 2.8, 3.3, 2.2], gap="medium")
 
 with qf1:
     kw = st.text_input("Search", placeholder="OpenAI, Claude, Gemini\u2026",
@@ -192,7 +194,10 @@ if articles_df.empty:
     )
 else:
     count_label = format_number(len(articles_df))
-    extra_text = f"· <strong style='color:#C8A96A;'>{kw_val}</strong>" if kw_val else ""
+    extra_text = (
+        f"· <strong style='color:#C8A96A;'>{html_lib.escape(kw_val)}</strong>"
+        if kw_val else ""
+    )
     st.html(
         f"""<div style="font-family:'Space Grotesk',sans-serif;font-size:0.78rem;
                     color:#6B7566;margin-bottom:1rem;">
@@ -220,7 +225,7 @@ else:
     cols   = st.columns(n_cols, gap="medium")
 
     for i, (_, row) in enumerate(companies_df.head(n_cols * 2).iterrows()):
-        company  = str(row["company"])
+        company  = html_lib.escape(str(row["company"]))
         mentions = int(row["mentions"])
         pct      = mentions / max_m        # 0.0 → 1.0
         bar_w    = max(8, int(pct * 100))  # percent width of the fill bar
@@ -273,10 +278,10 @@ src_df      = cached_sources(engine, top_n=1)
 kw_df       = cached_keyword_freq(engine, top_n=1)
 top_article = get_top_scored_articles(engine, limit=1)
 
-top_pub     = src_df["source"].iloc[0]        if not src_df.empty    else "N/A"
-top_kw      = kw_df["keyword"].iloc[0]        if not kw_df.empty     else "N/A"
+top_pub     = str(src_df["source"].iloc[0])   if not src_df.empty else "N/A"
+top_kw      = str(kw_df["keyword"].iloc[0])   if not kw_df.empty  else "N/A"
 top_art_title = (
-    str(top_article["title"].iloc[0])[:72] + "…"
+    " ".join(str(top_article["title"].iloc[0]).split())[:72] + "…"
     if not top_article.empty else "N/A"
 )
 top_art_score = (
@@ -332,16 +337,16 @@ for col, ins in zip(i_cols, insights):
                 <div style="font-family:'Inter',sans-serif;font-size:0.64rem;
                             font-weight:700;letter-spacing:0.12em;text-transform:uppercase;
                             color:#6B7566;margin-bottom:0.7rem;">
-                    {ins['label']}
+                    {html_lib.escape(str(ins['label']))}
                 </div>
                 <div style="font-family:'Space Grotesk',sans-serif;font-size:1.4rem;
                             font-weight:600;color:{ins['color']};
                             margin-bottom:0.5rem;line-height:1.2;">
-                    {ins['value']}
+                    {html_lib.escape(str(ins['value']))}
                 </div>
                 <div style="font-family:'Inter',sans-serif;font-size:0.76rem;
                             color:#6B7566;line-height:1.55;">
-                    {ins['context']}
+                    {html_lib.escape(str(ins['context']))}
                 </div>
             </div>
             """,
